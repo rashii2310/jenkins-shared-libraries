@@ -1,11 +1,18 @@
-def call(String imageName, String imageTag, String dockerUser) {
+def call(Map config = [:]) {
+    def imageName = config.imageName ?: error("Image name is required")
+    def imageTag = config.imageTag ?: 'latest'
+    def credentials = config.credentials ?: 'dockerhubcred'
+
+    echo "Pushing Docker image: ${imageName}:${imageTag}"
+
     withCredentials([usernamePassword(
-        credentialsId: 'dockerhubcred',
-        usernameVariable: 'dockerHubUser',
-        passwordVariable: 'dockerHubPass'
+        credentialsId: credentials,
+        usernameVariable: 'DOCKER_USERNAME',
+        passwordVariable: 'DOCKER_PASSWORD'
     )]) {
-        sh 'echo "$dockerHubPass" | docker login -u "$dockerHubUser" --password-stdin'
-        sh "docker push ${dockerUser}/${imageName}:${imageTag}"
+        sh """
+            echo "\$DOCKER_PASSWORD" | docker login -u "\$DOCKER_USERNAME" --password-stdin
+            docker push ${imageName}:${imageTag}
+        """
     }
-}
 }
